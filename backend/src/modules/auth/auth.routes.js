@@ -1,8 +1,32 @@
 import express from "express";
 import { autenticar } from "../../middlewares/auth.js";
-import { login, logout } from "./auth.controller.js";
+import { login, register, logout } from "./auth.controller.js";
 
 const router = express.Router();
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     RegistroEntrada:
+ *       type: object
+ *       required: [name, email, password]
+ *       properties:
+ *         name:
+ *           type: string
+ *           maxLength: 255
+ *           example: Lector Prueba
+ *         email:
+ *           type: string
+ *           format: email
+ *           maxLength: 255
+ *           example: lector@example.com
+ *         password:
+ *           type: string
+ *           minLength: 8
+ *           maxLength: 255
+ *           example: Clave12345
+ */
 
 /**
  * @swagger
@@ -10,7 +34,7 @@ const router = express.Router();
  *   post:
  *     summary: Iniciar sesión
  *     description: >
- *       Único endpoint que no requiere token. Devuelve el JWT (vigencia de 8 horas)
+ *       No requiere token. Devuelve el JWT (vigencia de 8 horas)
  *       que se envía en el header Authorization como Bearer en el resto de endpoints.
  *       Una cuenta solo puede tener una sesión abierta a la vez: si ya la tiene, el login se rechaza.
  *     tags: [Autenticación]
@@ -81,6 +105,68 @@ const router = express.Router();
  *         $ref: '#/components/responses/ErrorServidor'
  */
 router.post("/login", login);
+
+/**
+ * @swagger
+ * /auth/register:
+ *   post:
+ *     summary: Registrarse como lector
+ *     description: >
+ *       No requiere token. Crea un usuario con rol user. El rol no se puede elegir:
+ *       cualquier campo distinto de name, email y password se rechaza.
+ *       No inicia sesión automáticamente; después se debe usar el login.
+ *     tags: [Autenticación]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/RegistroEntrada'
+ *     responses:
+ *       201:
+ *         description: Usuario registrado correctamente.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Usuario registrado correctamente.
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 7
+ *       400:
+ *         description: Datos inválidos.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/RespuestaError'
+ *             example:
+ *               success: false
+ *               message: Datos inválidos.
+ *               errors: ["El campo 'role' no está permitido."]
+ *       409:
+ *         description: Ya existe un usuario con ese email.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/RespuestaError'
+ *             example:
+ *               success: false
+ *               message: Ya existe un usuario con ese email.
+ *               errors: null
+ *       500:
+ *         $ref: '#/components/responses/ErrorServidor'
+ */
+router.post("/register", register);
 
 /**
  * @swagger
