@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  admin
+  editor
+  user
+
+  @@map("user_role")
+}
+
+enum PostStatus {
+  draft
+  published
+  archived
+
+  @@map("post_status")
+}
+
+enum MediaType {
+  image
+  video
+  document
+
+  @@map("media_file_type")
+}
+
+model User {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(255)
+  email           String    @unique @db.VarChar(255)
+  descripcion     String?
+  urlfacebook     String?   @db.VarChar(255)
+  urlinstagram    String?   @db.VarChar(255)
+  urlyoutube      String?   @db.VarChar(255)
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  password        String    @db.VarChar(255)
+  role            Role      @default(user)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  posts Post[]
+
+  @@map("users")
+}
+
+model Post {
+  id            Int        @id @default(autoincrement())
+  userId        Int        @map("user_id")
+  title         String     @db.VarChar(255)
+  slug          String     @unique @db.VarChar(255)
+  content       String
+  summary       String?
+  status        PostStatus @default(draft)
+  featuredImage String?    @map("featured_image") @db.VarChar(255)
+  publishedAt   DateTime?  @map("published_at")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories PostCategory[]
+  tags       PostTag[]
+  media      Media[]
+
+  @@index([userId])
+  @@map("posts")
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(255)
+  slug        String   @unique @db.VarChar(255)
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  posts PostCategory[]
+
+  @@map("categories")
+}
+
+model Tag {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(255)
+  slug      String   @unique @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  posts PostTag[]
+
+  @@map("tags")
+}
+
+model PostCategory {
+  id         Int      @id @default(autoincrement())
+  postId     Int      @map("post_id")
+  categoryId Int      @map("category_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  post     Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, categoryId])
+  @@index([categoryId])
+  @@map("post_categories")
+}
+
+model PostTag {
+  id        Int      @id @default(autoincrement())
+  postId    Int      @map("post_id")
+  tagId     Int      @map("tag_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, tagId])
+  @@index([tagId])
+  @@map("post_tags")
+}
+
+model Media {
+  id        Int       @id @default(autoincrement())
+  postId    Int?      @map("post_id")
+  filePath  String    @map("file_path") @db.VarChar(255)
+  fileType  MediaType @map("file_type")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  post Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@map("media")
+}
