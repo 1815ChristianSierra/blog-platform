@@ -9,6 +9,7 @@ import swaggerSpec from "./config/swagger.js";
 import prisma from "./config/prisma.js";
 
 import authRoutes from "./modules/auth/auth.routes.js";
+import categoriesRoutes from "./modules/categories/categories.routes.js";
 
 const app = express();
 
@@ -53,6 +54,7 @@ app.get("/api/health", async (req, res) => {
 
 // ── RUTAS ─────────────────────────────────────────────────────────
 app.use("/auth", authRoutes); // POST /auth/login, POST /auth/logout
+app.use("/categories", categoriesRoutes); // GET, POST, PUT, DELETE /categories
 
 // ── INICIO DEL SERVIDOR ───────────────────────────────────────────
 const port = process.env.PORT || 3001;
