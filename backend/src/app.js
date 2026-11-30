@@ -1,14 +1,47 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import rateLimit from "express-rate-limit";
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./config/swagger.js";
 import prisma from "./config/prisma.js";
 
+import authRoutes from "./modules/auth/auth.routes.js";
+
 const app = express();
-const PORT = process.env.PORT || 3001;
 
-app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:3000" }));
+// ── DOCUMENTACIÓN ─────────────────────────────────────────────────
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// ── SEGURIDAD ─────────────────────────────────────────────────────
+app.use(helmet());
+app.use(
+  cors({
+    origin: [process.env.CORS_ORIGIN || "http://localhost:3000"],
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+app.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 100,
+    message: { success: false, message: "Demasiadas solicitudes. Intenta más tarde." },
+  })
+);
+
+// ── LOGGING ───────────────────────────────────────────────────────
+if (process.env.NODE_ENV !== "test") {
+  app.use(morgan("combined"));
+}
+
+// ── BODY ──────────────────────────────────────────────────────────
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
+// ── SALUD ─────────────────────────────────────────────────────────
 app.get("/api/health", async (req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -18,10 +51,14 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
+// ── RUTAS ─────────────────────────────────────────────────────────
+app.use("/auth", authRoutes); // POST /auth/login, POST /auth/logout
+
+// ── INICIO DEL SERVIDOR ───────────────────────────────────────────
+const port = process.env.PORT || 3001;
+
 if (process.env.NODE_ENV !== "test") {
-  app.listen(PORT, () => {
-    console.log(`Backend escuchando en http://localhost:${PORT}`);
-  });
+  app.listen(port, () => console.log(`API Blog Platform iniciada en el puerto: ${port}`));
 }
 
 export default app;
