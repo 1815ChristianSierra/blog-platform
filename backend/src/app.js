@@ -13,6 +13,8 @@ import usersRoutes from "./modules/users/users.routes.js";
 import categoriesRoutes from "./modules/categories/categories.routes.js";
 import tagsRoutes from "./modules/tags/tags.routes.js";
 import postsRoutes from "./modules/posts/posts.routes.js";
+import mediaRoutes from "./modules/media/media.routes.js";
+import { UPLOADS_DIR } from "./config/uploads.js";
 
 const app = express();
 
@@ -55,12 +57,22 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
+app.use(
+  "/uploads",
+  (req, res, next) => {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    next();
+  },
+  express.static(UPLOADS_DIR)
+);
+
 // ── RUTAS ─────────────────────────────────────────────────────────
 app.use("/auth", authRoutes); // POST /auth/login, POST /auth/logout
 app.use("/users", usersRoutes); // GET, POST, PUT, DELETE /users, GET /users/me
 app.use("/categories", categoriesRoutes); // GET, POST, PUT, DELETE /categories
 app.use("/tags", tagsRoutes); // GET, POST, PUT, DELETE /tags
 app.use("/posts", postsRoutes); // GET, POST, PUT, DELETE /posts
+app.use("/media", mediaRoutes); // GET, POST, DELETE /media
 
 // ── INICIO DEL SERVIDOR ───────────────────────────────────────────
 const port = process.env.PORT || 3001;

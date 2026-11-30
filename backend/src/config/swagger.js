@@ -23,6 +23,10 @@ const options = {
         name: "Autenticación",
         description: "Inicio de sesión y obtención del token JWT",
       },
+      {
+        name: "Media",
+        description: "Gestión de archivos multimedia",
+      }
     ],
     components: {
       securitySchemes: {
