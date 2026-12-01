@@ -1,15 +1,31 @@
 // URL del backend. Se lee en el servidor de Next, nunca llega al navegador.
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
 
-// GET a la API. Nunca lanza error: devuelve { ok, status, cuerpo }
-export async function apiGet(ruta) {
+// Petición a la API. Nunca lanza error: devuelve { ok, status, cuerpo }
+async function pedir(ruta, opciones = {}, token) {
+  const headers = {};
+  if (opciones.body) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   try {
-    const res = await fetch(`${API_URL}${ruta}`, { cache: "no-store" });
+    const res = await fetch(`${API_URL}${ruta}`, {
+      ...opciones,
+      headers,
+      cache: "no-store",
+    });
     const cuerpo = await res.json().catch(() => null);
     return { ok: res.ok, status: res.status, cuerpo };
   } catch {
     return { ok: false, status: 0, cuerpo: null };
   }
+}
+
+export function apiGet(ruta, token) {
+  return pedir(ruta, { method: "GET" }, token);
+}
+
+export function apiPost(ruta, cuerpo = {}, token) {
+  return pedir(ruta, { method: "POST", body: JSON.stringify(cuerpo) }, token);
 }
 
 // Devuelve el primer arreglo que haya dentro de data, sin importar cómo se llame
