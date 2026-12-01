@@ -1,24 +1,31 @@
-import { apiGet } from "./api";
+import { apiGet, primerArreglo, primerObjeto } from "./api";
 
-// Devuelve el primer arreglo que haya dentro de data, sin importar cómo se llame
-// (data puede ser el arreglo directo o un objeto con la lista y la paginación)
-function primerArreglo(data) {
-  if (Array.isArray(data)) return data;
-  if (data && typeof data === "object") {
-    return Object.values(data).find(Array.isArray) ?? [];
-  }
-  return [];
-}
+// Lista de posts publicados, con filtros opcionales
+export async function getPosts({ page = 1, limit = 9, category, tag, search } = {}) {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (category) params.set("category", category);
+  if (tag) params.set("tag", tag);
+  if (search) params.set("search", search);
 
-// Lista de posts publicados
-export async function getPosts({ page = 1, limit = 9 } = {}) {
-  const res = await apiGet(`/posts?page=${page}&limit=${limit}`);
+  const res = await apiGet(`/posts?${params}`);
 
-  // La API responde 404 cuando no hay posts: no es un error
-  if (res.status === 404) return { posts: [], error: false };
-  if (!res.ok) return { posts: [], error: true };
+  // La API responde 404 cuando no hay resultados: no es un error
+  if (res.status === 404) return { posts: [], hasNext: false, error: false };
+  if (!res.ok) return { posts: [], hasNext: false, error: true };
 
-  return { posts: primerArreglo(res.cuerpo?.data), error: false };
+  const data = res.cuerpo?.data;
+  const posts = primerArreglo(data);
+
+  // Si la API informa el total de páginas se usa; si no, se asume que hay
+  // otra página cuando esta vino llena
+  const paginacion = primerObjeto(data);
+  const totalPaginas =
+    paginacion?.totalPages ??
+    paginacion?.pages ??
+    (paginacion?.total ? Math.ceil(paginacion.total / limit) : null);
+  const hasNext = totalPaginas ? page < totalPaginas : posts.length === limit;
+
+  return { posts, hasNext, error: false };
 }
 
 // Un post publicado por su slug

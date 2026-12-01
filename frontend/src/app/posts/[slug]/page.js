@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPostBySlug } from "@/lib/posts";
 import { formatearFecha } from "@/lib/format";
+import { construirUrl } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
@@ -64,9 +65,17 @@ export default async function PostPage({ params }) {
         </div>
 
         {post.tags?.length > 0 && (
-          <p className="mt-8 text-sm opacity-60">
-            {post.tags.map((etiqueta) => `#${etiqueta.name}`).join("  ")}
-          </p>
+          <div className="mt-8 flex flex-wrap gap-3 text-sm">
+            {post.tags.map((etiqueta) => (
+              <Link
+                key={etiqueta.id}
+                href={construirUrl("/", { tag: etiqueta.slug })}
+                className="opacity-60 hover:underline hover:opacity-100"
+              >
+                #{etiqueta.name}
+              </Link>
+            ))}
+          </div>
         )}
       </article>
     </main>
