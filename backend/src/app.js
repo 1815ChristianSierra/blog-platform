@@ -30,13 +30,40 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
-app.use(
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 100,
-    message: { success: false, message: "Demasiadas solicitudes. Intenta más tarde." },
-  })
-);
+
+// Límite general por IP. El frontend (Next) llama a la API desde un solo servidor,
+// así que todas las visitas comparten IP: el límite debe ser holgado.
+const limiteGeneral = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 1000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Demasiadas solicitudes. Intenta más tarde.",
+    errors: null,
+  },
+});
+
+// Límite estricto para login y registro: frena la fuerza bruta.
+// Solo cuentan los intentos fallidos (respuestas 4xx/5xx).
+const limiteAuth = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  skip: () => process.env.NODE_ENV === "test",
+  message: {
+    success: false,
+    message: "Demasiados intentos. Intenta de nuevo en unos minutos.",
+    errors: null,
+  },
+});
+
+app.use(limiteGeneral);
+app.use("/auth/login", limiteAuth);
+app.use("/auth/register", limiteAuth);
 
 // ── LOGGING ───────────────────────────────────────────────────────
 if (process.env.NODE_ENV !== "test") {
@@ -67,7 +94,7 @@ app.use(
 );
 
 // ── RUTAS ─────────────────────────────────────────────────────────
-app.use("/auth", authRoutes); // POST /auth/login, POST /auth/logout
+app.use("/auth", authRoutes); // POST /auth/login, /auth/register, /auth/logout
 app.use("/users", usersRoutes); // GET, POST, PUT, DELETE /users, GET /users/me
 app.use("/categories", categoriesRoutes); // GET, POST, PUT, DELETE /categories
 app.use("/tags", tagsRoutes); // GET, POST, PUT, DELETE /tags
