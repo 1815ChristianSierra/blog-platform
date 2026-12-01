@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { apiGet } from "./api";
+import { redirect } from "next/navigation";
 
 // Nombre de la cookie donde se guarda el JWT
 export const COOKIE_TOKEN = "token";
@@ -35,3 +36,12 @@ export const getSession = cache(async () => {
     rol: usuario.role,
   };
 });
+
+// Para páginas y acciones restringidas: sin sesión va al login,
+// con un rol no permitido vuelve a la portada.
+export async function requerirRol(...roles) {
+  const sesion = await getSession();
+  if (!sesion) redirect("/login");
+  if (!roles.includes(sesion.rol)) redirect("/");
+  return sesion;
+}

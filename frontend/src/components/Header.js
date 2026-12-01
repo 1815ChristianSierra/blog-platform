@@ -15,6 +15,11 @@ export default async function Header() {
         <nav className="flex items-center gap-4 text-sm">
           {sesion ? (
             <>
+              {(sesion.rol === "admin" || sesion.rol === "editor") && (
+                <Link href="/panel" className="underline">
+                  Panel
+                </Link>
+              )}
               <span className="opacity-70">
                 {sesion.name} · {sesion.rol}
               </span>

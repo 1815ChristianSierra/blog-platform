@@ -1,0 +1,114 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { apiGet, primerArreglo } from "@/lib/api";
+import { formatearFecha } from "@/lib/format";
+import { requerirRol } from "@/lib/session";
+import { eliminarPost } from "./actions";
+import BotonEliminar from "./BotonEliminar";
+
+export const metadata = { title: "Panel | Blog Platform" };
+export const dynamic = "force-dynamic";
+
+const ESTADOS = {
+  draft: "Borrador",
+  published: "Publicado",
+  archived: "Archivado",
+};
+
+const MENSAJES = {
+  eliminado: { ok: true, texto: "Artículo eliminado correctamente." },
+  sinpermiso: { ok: false, texto: "No tienes permiso para eliminar ese artículo." },
+  error: { ok: false, texto: "No se pudo eliminar el artículo." },
+};
+
+export default async function PanelPage({ searchParams }) {
+  const sesion = await requerirRol("admin", "editor");
+  const sp = await searchParams;
+  const aviso = typeof sp.mensaje === "string" ? MENSAJES[sp.mensaje] : null;
+
+  const res = await apiGet("/posts/manage?limit=50", sesion.token);
+
+  // La sesión se cerró en el backend (por inactividad o reinicio)
+  if (res.status === 401) redirect("/login");
+
+  const error = !res.ok && res.status !== 404;
+  const posts = res.ok ? primerArreglo(res.cuerpo?.data) : [];
+
+  return (
+    <main className="mx-auto max-w-5xl p-8">
+      <header className="mb-8">
+        <h1 className="text-3xl font-bold">Panel</h1>
+        <p className="mt-2 opacity-70">
+          {sesion.rol === "admin"
+            ? "Administras todos los artículos."
+            : "Administras tus artículos."}
+        </p>
+      </header>
+
+      {aviso && (
+        <p
+          role="status"
+          className={`mb-6 text-sm ${
+            aviso.ok
+              ? "text-green-700 dark:text-green-400"
+              : "text-red-700 dark:text-red-400"
+          }`}
+        >
+          {aviso.texto}
+        </p>
+      )}
+
+      {error ? (
+        <p className="text-red-700 dark:text-red-400">
+          No se pudieron cargar los artículos. Intenta de nuevo en unos minutos.
+        </p>
+      ) : posts.length === 0 ? (
+        <p className="opacity-70">Todavía no hay artículos.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-black/20 dark:border-white/20">
+                <th className="py-2 pr-4 font-semibold">Título</th>
+                <th className="py-2 pr-4 font-semibold">Autor</th>
+                <th className="py-2 pr-4 font-semibold">Estado</th>
+                <th className="py-2 pr-4 font-semibold">Fecha</th>
+                <th className="py-2 font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {posts.map((post) => (
+                <tr
+                  key={post.id}
+                  className="border-b border-black/10 dark:border-white/10"
+                >
+                  <td className="py-3 pr-4">
+                    {/* Solo los publicados tienen página pública */}
+                    {post.status === "published" ? (
+                      <Link href={`/posts/${post.slug}`} className="hover:underline">
+                        {post.title}
+                      </Link>
+                    ) : (
+                      post.title
+                    )}
+                  </td>
+                  <td className="py-3 pr-4 opacity-70">{post.author?.name ?? "—"}</td>
+                  <td className="py-3 pr-4">{ESTADOS[post.status] ?? post.status}</td>
+                  <td className="py-3 pr-4 opacity-70">
+                    {formatearFecha(post.publishedAt ?? post.createdAt)}
+                  </td>
+                  <td className="py-3">
+                    <form action={eliminarPost}>
+                      <input type="hidden" name="id" value={post.id} />
+                      <BotonEliminar titulo={post.title} />
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </main>
+  );
+}
