@@ -25,9 +25,14 @@ export default async function Header() {
               </form>
             </>
           ) : (
-            <Link href="/login" className="underline">
-              Iniciar sesión
-            </Link>
+            <>
+              <Link href="/login" className="underline">
+                Iniciar sesión
+              </Link>
+              <Link href="/registro" className="underline">
+                Registrarse
+              </Link>
+            </>
           )}
         </nav>
       </div>
