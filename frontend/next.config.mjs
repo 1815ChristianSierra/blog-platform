@@ -9,6 +9,12 @@ const nextConfig = {
       },
     },
   },
+  experimental: {
+    serverActions: {
+      // El backend acepta imágenes de hasta 10 MB
+      bodySizeLimit: "11mb",
+    },
+  },
 };
 
 export default nextConfig;

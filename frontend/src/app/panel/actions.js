@@ -1,8 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { apiDelete, apiPost, apiPut } from "@/lib/api";
+import { apiDelete, apiPost, apiPostForm, apiPut } from "@/lib/api";
 import { requerirRol } from "@/lib/session";
+
+const TIPOS_IMAGEN = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const MAX_BYTES = 10 * 1024 * 1024; // 10 MB, igual que el backend
 
 // ── Helpers (no se exportan: un archivo "use server" solo exporta acciones) ──
 
@@ -22,6 +25,7 @@ function leerFormulario(formData) {
     content: String(formData.get("content") ?? ""),
     status: texto("status"),
     publishedAt: texto("publishedAt"),
+    featuredImage: texto("featuredImage"),
     categoryIds: ids("categoryIds"),
     tagIds: ids("tagIds"),
   };
@@ -38,6 +42,7 @@ function armarCuerpo(v) {
   };
   if (v.slug) cuerpo.slug = v.slug;
   if (v.summary) cuerpo.summary = v.summary;
+  if (v.featuredImage) cuerpo.featuredImage = v.featuredImage;
   // Al publicar: se conserva la fecha original o se usa la de ahora
   if (v.status === "published") {
     cuerpo.publishedAt = v.publishedAt || new Date().toISOString();
@@ -53,12 +58,50 @@ function erroresDe(res) {
   return [res.cuerpo?.message ?? "No se pudo guardar el artículo."];
 }
 
+// Sube la imagen a POST /media. Devuelve { ruta } o { error }.
+async function subirImagen(archivo, token, postId) {
+  if (!TIPOS_IMAGEN.includes(archivo.type)) {
+    return { error: "La imagen debe ser JPG, PNG, WEBP o GIF." };
+  }
+  if (archivo.size > MAX_BYTES) {
+    return { error: "La imagen supera el máximo de 10 MB." };
+  }
+
+  const datos = new FormData();
+  if (postId) datos.append("postId", String(postId));
+  datos.append("file", archivo);
+
+  const res = await apiPostForm("/media", datos, token);
+  if (!res.ok) return { error: erroresDe(res).join(" ") };
+
+  const ruta = res.cuerpo?.data?.filePath;
+  return ruta ? { ruta } : { error: "La API no devolvió la ruta de la imagen." };
+}
+
+// Si el formulario trae una imagen nueva, la sube y deja su ruta en valores.
+// Devuelve un mensaje de error o null.
+async function procesarImagen(formData, valores, token, postId) {
+  const imagen = formData.get("imagen");
+  if (!(imagen instanceof File) || imagen.size === 0) return null;
+
+  const subida = await subirImagen(imagen, token, postId);
+  if (subida.error) return subida.error;
+
+  valores.featuredImage = subida.ruta;
+  return null;
+}
+
 // ── Acciones ─────────────────────────────────────────────────────────────────
 
 // Se usa con useActionState: (estadoPrevio, formData)
 export async function crearPost(estadoPrevio, formData) {
   const sesion = await requerirRol("admin", "editor");
   const valores = leerFormulario(formData);
+
+  const errorImagen = await procesarImagen(formData, valores, sesion.token, null);
+  if (errorImagen) {
+    return { valores, errores: [errorImagen], intento: Date.now() };
+  }
 
   const res = await apiPost("/posts", armarCuerpo(valores), sesion.token);
 
@@ -77,6 +120,12 @@ export async function actualizarPost(id, estadoPrevio, formData) {
   if (!/^\d+$/.test(String(id))) redirect("/panel?mensaje=error");
 
   const valores = leerFormulario(formData);
+
+  const errorImagen = await procesarImagen(formData, valores, sesion.token, id);
+  if (errorImagen) {
+    return { valores, errores: [errorImagen], intento: Date.now() };
+  }
+
   const res = await apiPut(`/posts/${id}`, armarCuerpo(valores), sesion.token);
 
   if (res.status === 401) redirect("/login");

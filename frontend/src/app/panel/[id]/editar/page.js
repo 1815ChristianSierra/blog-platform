@@ -63,6 +63,7 @@ export default async function EditarPostPage({ params }) {
     content: post.content ?? "",
     status: post.status ?? "draft",
     publishedAt: post.publishedAt ?? "",
+    featuredImage: post.featuredImage ?? "",
     categoryIds: post.categoryIds ?? idsDe(post.categories),
     tagIds: post.tagIds ?? idsDe(post.tags),
   };

@@ -14,6 +14,7 @@ const VACIO = {
   content: "",
   status: "draft",
   publishedAt: "",
+  featuredImage: "",
   categoryIds: [],
   tagIds: [],
 };

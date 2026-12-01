@@ -4,7 +4,7 @@ const API_URL = process.env.API_URL ?? "http://localhost:3001";
 // Petición a la API. Nunca lanza error: devuelve { ok, status, cuerpo }
 async function pedir(ruta, opciones = {}, token) {
   const headers = {};
-  if (opciones.body) headers["Content-Type"] = "application/json";
+  if (typeof opciones.body === "string") headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
   try {
@@ -34,6 +34,11 @@ export function apiDelete(ruta, token) {
 
 export function apiPut(ruta, cuerpo = {}, token) {
   return pedir(ruta, { method: "PUT", body: JSON.stringify(cuerpo) }, token);
+}
+
+// Envío de archivos (multipart/form-data): el Content-Type lo define fetch
+export function apiPostForm(ruta, formData, token) {
+  return pedir(ruta, { method: "POST", body: formData }, token);
 }
 
 // Devuelve el primer arreglo que haya dentro de data, sin importar cómo se llame

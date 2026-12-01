@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { urlImagen } from "@/lib/imagen";
 
 const campo =
   "w-full rounded-lg border border-black/20 bg-transparent px-3 py-2 dark:border-white/20";
@@ -36,7 +37,13 @@ function Casillas({ titulo, nombre, opciones, marcadas }) {
   );
 }
 
-export default function PostForm({ accion, categorias, etiquetas, inicial, textoBoton }) {
+export default function PostForm({
+  accion,
+  categorias,
+  etiquetas,
+  inicial,
+  textoBoton,
+}) {
   const [estado, ejecutar, pendiente] = useActionState(accion, null);
 
   // Si el envío falló, se vuelven a mostrar los valores que escribió el usuario
@@ -44,8 +51,13 @@ export default function PostForm({ accion, categorias, etiquetas, inicial, texto
 
   return (
     // key: al fallar, el formulario se recrea con los valores devueltos
-    <form key={estado?.intento ?? "inicial"} action={ejecutar} className="flex flex-col gap-5">
+    <form
+      key={estado?.intento ?? "inicial"}
+      action={ejecutar}
+      className="flex flex-col gap-5"
+    >
       <input type="hidden" name="publishedAt" value={v.publishedAt ?? ""} />
+      <input type="hidden" name="featuredImage" value={v.featuredImage ?? ""} />
 
       <label className="flex flex-col gap-1 text-sm">
         Título
@@ -73,7 +85,12 @@ export default function PostForm({ accion, categorias, etiquetas, inicial, texto
 
       <label className="flex flex-col gap-1 text-sm">
         Resumen
-        <textarea name="summary" rows={3} defaultValue={v.summary} className={campo} />
+        <textarea
+          name="summary"
+          rows={3}
+          defaultValue={v.summary}
+          className={campo}
+        />
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
@@ -86,6 +103,27 @@ export default function PostForm({ accion, categorias, etiquetas, inicial, texto
           className={campo}
         />
       </label>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <label htmlFor="imagen">
+          Imagen destacada (JPG, PNG, WEBP o GIF, máx. 10 MB)
+        </label>
+        {urlImagen(v.featuredImage) && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={urlImagen(v.featuredImage)}
+            alt="Imagen destacada actual"
+            className="max-h-40 w-fit rounded-lg border border-black/20 dark:border-white/20"
+          />
+        )}
+        <input
+          id="imagen"
+          type="file"
+          name="imagen"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          className={campo}
+        />
+      </div>
 
       <label className="flex flex-col gap-1 text-sm">
         Estado
@@ -112,7 +150,10 @@ export default function PostForm({ accion, categorias, etiquetas, inicial, texto
       />
 
       {estado?.errores?.length > 0 && (
-        <ul role="alert" className="list-disc pl-5 text-sm text-red-700 dark:text-red-400">
+        <ul
+          role="alert"
+          className="list-disc pl-5 text-sm text-red-700 dark:text-red-400"
+        >
           {estado.errores.map((mensaje) => (
             <li key={mensaje}>{mensaje}</li>
           ))}

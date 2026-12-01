@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getPostBySlug } from "@/lib/posts";
 import { formatearFecha } from "@/lib/format";
 import { construirUrl } from "@/lib/url";
+import { urlImagen } from "@/lib/imagen";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function PostPage({ params }) {
   if (!post) notFound();
 
   const fecha = formatearFecha(post.publishedAt);
+  const imagen = urlImagen(post.featuredImage);
 
   return (
     <main className="mx-auto max-w-2xl p-8">
@@ -57,6 +59,15 @@ export default async function PostPage({ params }) {
               </span>
             ))}
           </div>
+        )}
+
+        {imagen && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imagen}
+            alt={post.title}
+            className="mt-8 w-full rounded-lg"
+          />
         )}
 
         {/* whitespace-pre-line respeta los saltos de línea; el contenido se muestra como texto, nunca como HTML */}
