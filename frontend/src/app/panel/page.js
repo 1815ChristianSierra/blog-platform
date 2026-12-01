@@ -16,9 +16,11 @@ const ESTADOS = {
 };
 
 const MENSAJES = {
+  creado: { ok: true, texto: "Artículo creado correctamente." },
+  actualizado: { ok: true, texto: "Artículo actualizado correctamente." },
   eliminado: { ok: true, texto: "Artículo eliminado correctamente." },
   sinpermiso: { ok: false, texto: "No tienes permiso para eliminar ese artículo." },
-  error: { ok: false, texto: "No se pudo eliminar el artículo." },
+  error: { ok: false, texto: "No se pudo completar la operación." },
 };
 
 export default async function PanelPage({ searchParams }) {
@@ -36,13 +38,21 @@ export default async function PanelPage({ searchParams }) {
 
   return (
     <main className="mx-auto max-w-5xl p-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">Panel</h1>
-        <p className="mt-2 opacity-70">
-          {sesion.rol === "admin"
-            ? "Administras todos los artículos."
-            : "Administras tus artículos."}
-        </p>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Panel</h1>
+          <p className="mt-2 opacity-70">
+            {sesion.rol === "admin"
+              ? "Administras todos los artículos."
+              : "Administras tus artículos."}
+          </p>
+        </div>
+        <Link
+          href="/panel/nuevo"
+          className="rounded-lg bg-black px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
+        >
+          Nuevo artículo
+        </Link>
       </header>
 
       {aviso && (
@@ -98,10 +108,15 @@ export default async function PanelPage({ searchParams }) {
                     {formatearFecha(post.publishedAt ?? post.createdAt)}
                   </td>
                   <td className="py-3">
-                    <form action={eliminarPost}>
-                      <input type="hidden" name="id" value={post.id} />
-                      <BotonEliminar titulo={post.title} />
-                    </form>
+                    <div className="flex items-center gap-4">
+                      <Link href={`/panel/${post.id}/editar`} className="underline">
+                        Editar
+                      </Link>
+                      <form action={eliminarPost}>
+                        <input type="hidden" name="id" value={post.id} />
+                        <BotonEliminar titulo={post.title} />
+                      </form>
+                    </div>
                   </td>
                 </tr>
               ))}

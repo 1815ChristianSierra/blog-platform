@@ -32,6 +32,10 @@ export function apiDelete(ruta, token) {
   return pedir(ruta, { method: "DELETE" }, token);
 }
 
+export function apiPut(ruta, cuerpo = {}, token) {
+  return pedir(ruta, { method: "PUT", body: JSON.stringify(cuerpo) }, token);
+}
+
 // Devuelve el primer arreglo que haya dentro de data, sin importar cómo se llame
 // (data puede ser el arreglo directo o un objeto con la lista y la paginación)
 export function primerArreglo(data) {
