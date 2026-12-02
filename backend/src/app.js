@@ -39,7 +39,7 @@ app.use(
 // así que todas las visitas comparten IP: el límite debe ser holgado.
 const limiteGeneral = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 1000,
+  limit: Number(process.env.RATE_LIMIT_GENERAL) || 1000,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
