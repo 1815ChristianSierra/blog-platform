@@ -15,8 +15,12 @@ import tagsRoutes from "./modules/tags/tags.routes.js";
 import postsRoutes from "./modules/posts/posts.routes.js";
 import mediaRoutes from "./modules/media/media.routes.js";
 import { UPLOADS_DIR } from "./config/uploads.js";
+import { metricsHandler, metricsMiddleware } from "./config/metrics.js";
 
 const app = express();
+// Métricas para Prometheus (antes de los límites de peticiones y las rutas)
+app.use(metricsMiddleware);
+app.get("/metrics", metricsHandler);
 
 // ── DOCUMENTACIÓN ─────────────────────────────────────────────────
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
