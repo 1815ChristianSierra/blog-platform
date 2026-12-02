@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  # El backend del blog (nombre del servicio dentro de la red de Docker)
+  - job_name: backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["backend:3001"]
+
+  # Prometheus se monitorea a sí mismo
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
