@@ -39,7 +39,7 @@ const router = express.Router();
  *         file:
  *           type: string
  *           format: binary
- *           description: JPG, PNG, WEBP, GIF, MP4, WEBM o PDF. Máximo 10 MB.
+ *           description: JPG, PNG, WEBP, GIF, MP4, WEBM o PDF. Máximo 8 MB.
  *         postId:
  *           type: integer
  *           description: Opcional. Post al que se asocia el archivo.

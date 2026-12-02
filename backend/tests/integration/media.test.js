@@ -67,14 +67,14 @@ describe("media", () => {
     expect(res.body.message).toContain("Tipo de archivo no permitido");
   });
 
-  it("un archivo de más de 10 MB responde 400", async () => {
-    const grande = Buffer.alloc(10 * 1024 * 1024 + 1);
+  it("un archivo de más de 8 MB responde 400", async () => {
+    const grande = Buffer.alloc(8 * 1000 * 1000 + 1);
     const res = await request(app)
       .post("/media")
       .set(bearer(tEditorA))
       .attach("file", grande, { filename: "grande.png", contentType: "image/png" });
     expect(res.status).toBe(400);
-    expect(res.body.message).toContain("10 MB");
+    expect(res.body.message).toContain("8 MB");
   });
 
   it("postId inválido responde 400 y no deja archivos", async () => {

@@ -5,7 +5,7 @@ import { apiDelete, apiPost, apiPostForm, apiPut } from "@/lib/api";
 import { requerirRol } from "@/lib/session";
 
 const TIPOS_IMAGEN = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB, igual que el backend
+const MAX_BYTES = 8 * 1000 * 1000; // 8 MB, igual que el backend
 
 // ── Helpers (no se exportan: un archivo "use server" solo exporta acciones) ──
 
@@ -64,7 +64,7 @@ async function subirImagen(archivo, token, postId) {
     return { error: "La imagen debe ser JPG, PNG, WEBP o GIF." };
   }
   if (archivo.size > MAX_BYTES) {
-    return { error: "La imagen supera el máximo de 10 MB." };
+    return { error: "La imagen supera el máximo de 8 MB." };
   }
 
   const datos = new FormData();

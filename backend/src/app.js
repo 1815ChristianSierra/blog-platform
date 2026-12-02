@@ -27,6 +27,8 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // ── SEGURIDAD ─────────────────────────────────────────────────────
 app.use(helmet());
+// No anunciar que el servidor usa Express (Sonar S5689)
+app.disable("x-powered-by");
 app.use(
   cors({
     origin: [process.env.CORS_ORIGIN || "http://localhost:3000"],

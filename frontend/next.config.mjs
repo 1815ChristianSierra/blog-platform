@@ -12,8 +12,8 @@ const nextConfig = {
   },
   experimental: {
     serverActions: {
-      // El backend acepta imágenes de hasta 10 MB
-      bodySizeLimit: "11mb",
+      // El backend acepta imágenes de hasta 8 MB
+      bodySizeLimit: "9mb",
     },
   },
 };

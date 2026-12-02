@@ -106,7 +106,7 @@ export default function PostForm({
 
       <div className="flex flex-col gap-2 text-sm">
         <label htmlFor="imagen">
-          Imagen destacada (JPG, PNG, WEBP o GIF, máx. 10 MB)
+          Imagen destacada (JPG, PNG, WEBP o GIF, máx. 8 MB)
         </label>
         {urlImagen(v.featuredImage) && (
           // eslint-disable-next-line @next/next/no-img-element
