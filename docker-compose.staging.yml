@@ -1,0 +1,61 @@
+# Se usa SIEMPRE junto con docker-compose.yml:
+#   docker compose --env-file .env.staging -f docker-compose.yml -f docker-compose.staging.yml up -d --build
+#
+# Solo declara lo que cambia en staging respecto al entorno de desarrollo.
+# El nombre del proyecto separa volúmenes y red: la base de staging es otra.
+name: blog-staging
+
+services:
+  postgres:
+    container_name: blog-postgres-staging
+    # La base de datos no se publica fuera de Docker
+    ports: !reset null
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  migrate:
+    container_name: blog-migrate-staging
+
+  # Carga los datos de prueba (usuarios, categorías, artículos).
+  # Corre una vez después de las migraciones y es seguro repetirla.
+  seed:
+    image: postgres:16
+    container_name: blog-seed-staging
+    restart: "no"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    volumes:
+      - ./docker/staging/seed.sql:/seed/seed.sql:ro
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/seed/seed.sql"]
+
+  backend:
+    container_name: blog-backend-staging
+    # El backend no arranca hasta que los datos estén cargados
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    ports: !override
+      - "3101:3001"
+    environment:
+      # Dirección desde la que el navegador abre el frontend de staging
+      CORS_ORIGIN: ${STAGING_WEB_URL:-http://localhost:3100}
+    logging: *logs
+
+  frontend:
+    container_name: blog-frontend-staging
+    build:
+      args:
+        # Dirección del backend vista desde el NAVEGADOR
+        NEXT_PUBLIC_API_URL: ${STAGING_API_URL:-http://localhost:3101}
+    ports: !override
+      - "3100:3000"
+    logging: *logs
