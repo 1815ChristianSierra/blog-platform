@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 
 export const ADMIN = { email: "anderson@example.com", password: "Password123!" };
-export const LECTOR = { email: "alejandro@gmail.com", password: "pass1234" };
+export const LECTOR = { email: "lector.e2e@example.com", password: "Password123!" };
 
 export async function iniciarSesion(page, { email, password }) {
   await page.goto("/login");

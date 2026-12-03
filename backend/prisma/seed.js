@@ -15,6 +15,8 @@ const usersData = [
   { name: "Dr. Arnoldo Hahn II", email: "minerva77@example.com", role: "editor" },
   { name: "Caterina Brekke", email: "echamplin@example.org", role: "editor" },
   { name: "anderson", email: "anderson@example.com", role: "admin" },
+    // Cuenta de lector para las pruebas E2E (verifica que un lector no entra al panel)
+  { name: "Lector E2E", email: "lector.e2e@example.com", role: "user" },
 ];
 
 const categoriesData = [
