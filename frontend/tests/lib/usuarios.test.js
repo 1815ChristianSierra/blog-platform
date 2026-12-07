@@ -36,4 +36,8 @@ describe("detalleEliminar", () => {
     expect(texto).toContain('"Ana"');
     expect(texto).toContain("ana@example.com");
   });
+
+  it("avisa que los comentarios de la cuenta también se eliminan", () => {
+    expect(detalleEliminar("Ana", "ana@example.com")).toContain("comentarios");
+  });
 });

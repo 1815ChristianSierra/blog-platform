@@ -14,6 +14,7 @@ import categoriesRoutes from "./modules/categories/categories.routes.js";
 import tagsRoutes from "./modules/tags/tags.routes.js";
 import postsRoutes from "./modules/posts/posts.routes.js";
 import mediaRoutes from "./modules/media/media.routes.js";
+import commentsRoutes from "./modules/comments/comments.routes.js";
 import { UPLOADS_DIR } from "./config/uploads.js";
 import { metricsHandler, metricsMiddleware } from "./config/metrics.js";
 
@@ -106,6 +107,7 @@ app.use("/categories", categoriesRoutes); // GET, POST, PUT, DELETE /categories
 app.use("/tags", tagsRoutes); // GET, POST, PUT, DELETE /tags
 app.use("/posts", postsRoutes); // GET, POST, PUT, DELETE /posts
 app.use("/media", mediaRoutes); // GET, POST, DELETE /media
+app.use("/", commentsRoutes); // GET, POST /posts/:postId/comments · DELETE /comments/:id
 
 // ── INICIO DEL SERVIDOR ───────────────────────────────────────────
 const port = process.env.PORT || 3001;

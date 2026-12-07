@@ -16,7 +16,7 @@ export const opcionesCookie = {
   secure: process.env.COOKIE_SECURE === "true",
 };
 
-// Devuelve { token, name, email, rol } o null si no hay sesión válida.
+// Devuelve { token, id, name, email, rol } o null si no hay sesión válida.
 // cache() evita repetir la consulta a la API dentro de una misma visita.
 export const getSession = cache(async () => {
   const store = await cookies();
@@ -31,6 +31,7 @@ export const getSession = cache(async () => {
 
   return {
     token,
+    id: usuario.id,
     name: usuario.name,
     email: usuario.email,
     rol: usuario.role,

@@ -30,5 +30,5 @@ export const MENSAJES_USUARIOS = {
 
 // Texto del diálogo de confirmación al eliminar
 export function detalleEliminar(nombre, email) {
-  return `Se eliminará la cuenta de "${nombre}" (${email}). Solo se puede eliminar a un usuario que no tenga artículos.`;
+  return `Se eliminará la cuenta de "${nombre}" (${email}). Solo se puede eliminar a un usuario que no tenga artículos, y sus comentarios se eliminan con la cuenta.`;
 }

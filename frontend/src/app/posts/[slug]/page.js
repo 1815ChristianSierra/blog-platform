@@ -4,6 +4,7 @@ import { getPostBySlug } from "@/lib/posts";
 import { formatearFecha } from "@/lib/format";
 import { construirUrl } from "@/lib/url";
 import { urlImagen } from "@/lib/imagen";
+import Comentarios from "./Comentarios";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }) {
   return { title: post ? `${post.title} | Blog Platform` : "Artículo no encontrado" };
 }
 
-export default async function PostPage({ params }) {
+export default async function PostPage({ params, searchParams }) {
   const { slug } = await params;
   const { post, error } = await getPostBySlug(slug);
 
@@ -89,6 +90,8 @@ export default async function PostPage({ params }) {
           </div>
         )}
       </article>
+
+      <Comentarios post={post} searchParams={searchParams} />
     </main>
   );
 }
