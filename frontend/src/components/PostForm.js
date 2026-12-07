@@ -123,6 +123,12 @@ export default function PostForm({
           accept="image/jpeg,image/png,image/webp,image/gif"
           className={campo}
         />
+        {urlImagen(v.featuredImage) && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="quitarImagen" />
+            Quitar la imagen destacada (si eliges una nueva, se usa la nueva)
+          </label>
+        )}
       </div>
 
       <label className="flex flex-col gap-1 text-sm">

@@ -26,6 +26,7 @@ function leerFormulario(formData) {
     status: texto("status"),
     publishedAt: texto("publishedAt"),
     featuredImage: texto("featuredImage"),
+    quitarImagen: formData.get("quitarImagen") === "on",
     categoryIds: ids("categoryIds"),
     tagIds: ids("tagIds"),
   };
@@ -42,7 +43,9 @@ function armarCuerpo(v) {
   };
   if (v.slug) cuerpo.slug = v.slug;
   if (v.summary) cuerpo.summary = v.summary;
-  if (v.featuredImage) cuerpo.featuredImage = v.featuredImage;
+  // Quitar la imagen: la API pone null y borra el archivo anterior
+  if (v.quitarImagen) cuerpo.featuredImage = null;
+  else if (v.featuredImage) cuerpo.featuredImage = v.featuredImage;
   // Al publicar: se conserva la fecha original o se usa la de ahora
   if (v.status === "published") {
     cuerpo.publishedAt = v.publishedAt || new Date().toISOString();
@@ -58,14 +61,19 @@ function erroresDe(res) {
   return [res.cuerpo?.message ?? "No se pudo guardar el artículo."];
 }
 
-// Sube la imagen a POST /media. Devuelve { ruta } o { error }.
-async function subirImagen(archivo, token, postId) {
+// Devuelve un mensaje si el archivo no sirve como imagen, o null si está bien
+function errorDeImagen(archivo) {
   if (!TIPOS_IMAGEN.includes(archivo.type)) {
-    return { error: "La imagen debe ser JPG, PNG, WEBP o GIF." };
+    return "La imagen debe ser JPG, PNG, WEBP o GIF.";
   }
-  if (archivo.size > MAX_BYTES) {
-    return { error: "La imagen supera el máximo de 8 MB." };
-  }
+  if (archivo.size > MAX_BYTES) return "La imagen supera el máximo de 8 MB.";
+  return null;
+}
+
+// Sube la imagen a POST /media. Devuelve { ruta, id } o { error }.
+async function subirImagen(archivo, token, postId) {
+  const invalida = errorDeImagen(archivo);
+  if (invalida) return { error: invalida };
 
   const datos = new FormData();
   if (postId) datos.append("postId", String(postId));
@@ -74,21 +82,22 @@ async function subirImagen(archivo, token, postId) {
   const res = await apiPostForm("/media", datos, token);
   if (!res.ok) return { error: erroresDe(res).join(" ") };
 
-  const ruta = res.cuerpo?.data?.filePath;
-  return ruta ? { ruta } : { error: "La API no devolvió la ruta de la imagen." };
+  const { filePath, id } = res.cuerpo?.data ?? {};
+  return filePath
+    ? { ruta: filePath, id }
+    : { error: "La API no devolvió la ruta de la imagen." };
 }
 
-// Si el formulario trae una imagen nueva, la sube y deja su ruta en valores.
-// Devuelve un mensaje de error o null.
-async function procesarImagen(formData, valores, token, postId) {
+// Devuelve la imagen nueva del formulario (o null si no se eligió ninguna)
+function imagenDelFormulario(formData) {
   const imagen = formData.get("imagen");
-  if (!(imagen instanceof File) || imagen.size === 0) return null;
+  return imagen instanceof File && imagen.size > 0 ? imagen : null;
+}
 
-  const subida = await subirImagen(imagen, token, postId);
-  if (subida.error) return subida.error;
-
-  valores.featuredImage = subida.ruta;
-  return null;
+// Borra una imagen recién subida cuando la operación posterior falló
+// (así no queda un archivo huérfano). Si falla, no se hace nada más.
+async function descartarImagen(subida, token) {
+  if (subida?.id) await apiDelete(`/media/${subida.id}`, token);
 }
 
 // ── Acciones ─────────────────────────────────────────────────────────────────
@@ -97,17 +106,43 @@ async function procesarImagen(formData, valores, token, postId) {
 export async function crearPost(estadoPrevio, formData) {
   const sesion = await requerirRol("admin", "editor");
   const valores = leerFormulario(formData);
+  const imagen = imagenDelFormulario(formData);
+  // Un post nuevo no tiene imagen previa
+  valores.featuredImage = "";
 
-  const errorImagen = await procesarImagen(formData, valores, sesion.token, null);
-  if (errorImagen) {
-    return { valores, errores: [errorImagen], intento: Date.now() };
-  }
+  const falla = (errores) => ({ valores, errores, intento: Date.now() });
+
+  // Se valida antes de crear el post para no crear algo que luego habría que deshacer
+  const invalida = imagen && errorDeImagen(imagen);
+  if (invalida) return falla([invalida]);
 
   const res = await apiPost("/posts", armarCuerpo(valores), sesion.token);
 
   if (res.status === 401) redirect("/login");
   // intento cambia en cada envío para que el formulario recargue sus valores
-  if (!res.ok) return { valores, errores: erroresDe(res), intento: Date.now() };
+  if (!res.ok) return falla(erroresDe(res));
+
+  if (imagen) {
+    // La imagen se sube ya vinculada al post recién creado
+    const id = res.cuerpo?.data?.id;
+    const subida = await subirImagen(imagen, sesion.token, id);
+    let errores = subida.error ? [subida.error] : null;
+
+    if (!errores) {
+      const conImagen = { ...valores, featuredImage: subida.ruta };
+      const ok = await apiPut(`/posts/${id}`, armarCuerpo(conImagen), sesion.token);
+      if (!ok.ok) {
+        await descartarImagen(subida, sesion.token);
+        errores = erroresDe(ok);
+      }
+    }
+
+    if (errores) {
+      // Se deshace la creación para no dejar un post a medias
+      await apiDelete(`/posts/${id}`, sesion.token);
+      return falla(errores);
+    }
+  }
 
   // redirect lanza una excepción interna: va siempre al final
   redirect("/panel?mensaje=creado");
@@ -120,17 +155,30 @@ export async function actualizarPost(id, estadoPrevio, formData) {
   if (!/^\d+$/.test(String(id))) redirect("/panel?mensaje=error");
 
   const valores = leerFormulario(formData);
+  const imagen = imagenDelFormulario(formData);
+  let subida = null;
 
-  const errorImagen = await procesarImagen(formData, valores, sesion.token, id);
-  if (errorImagen) {
-    return { valores, errores: [errorImagen], intento: Date.now() };
+  if (imagen) {
+    subida = await subirImagen(imagen, sesion.token, id);
+    if (subida.error) {
+      return { valores, errores: [subida.error], intento: Date.now() };
+    }
   }
 
-  const res = await apiPut(`/posts/${id}`, armarCuerpo(valores), sesion.token);
+  // Una imagen nueva anula "quitar"
+  const enviar = subida
+    ? { ...valores, featuredImage: subida.ruta, quitarImagen: false }
+    : valores;
+  const res = await apiPut(`/posts/${id}`, armarCuerpo(enviar), sesion.token);
 
   if (res.status === 401) redirect("/login");
-  if (!res.ok) return { valores, errores: erroresDe(res), intento: Date.now() };
+  if (!res.ok) {
+    // La imagen nueva no quedó en uso: se borra para no dejarla huérfana
+    await descartarImagen(subida, sesion.token);
+    return { valores, errores: erroresDe(res), intento: Date.now() };
+  }
 
+  // La API ya borró la imagen anterior si cambió o se quitó
   redirect("/panel?mensaje=actualizado");
 }
 

@@ -1,6 +1,7 @@
 import Joi from "joi";
 import prisma from "../../config/prisma.js";
 import { success, error } from "../../utils/response.js";
+import { borrarArchivo } from "../../utils/archivos.js";
 import { parseId } from "../../utils/id.js";
 import { slugify } from "../../utils/slug.js";
 
@@ -309,6 +310,17 @@ export async function insertPost(req, res) {
   }
 }
 
+// Borra el registro de media y el archivo de una imagen destacada que ya no se usa.
+// Nunca hace fallar la petición: lo principal ya se guardó.
+async function borrarImagenDePost(postId, filePath) {
+  try {
+    const { count } = await prisma.media.deleteMany({ where: { postId, filePath } });
+    if (count > 0) await borrarArchivo(filePath);
+  } catch (err) {
+    console.error(`[${new Date().toISOString()}] ERROR borrarImagenDePost:`, err);
+  }
+}
+
 // ── UPDATE ────────────────────────────────────────────────────────
 // Si no se envían categoryIds o tagIds se conservan las actuales; si se envía [] se quitan todas
 export async function updatePost(req, res) {
@@ -371,6 +383,11 @@ export async function updatePost(req, res) {
 
     // 5. Actualizar
     await prisma.post.update({ where: { id }, data });
+    
+    // Si la imagen destacada cambió o se quitó, se borra la anterior (registro y archivo)
+    if (anterior.featuredImage && anterior.featuredImage !== data.featuredImage) {
+      await borrarImagenDePost(id, anterior.featuredImage);
+    }
 
     return success(res, "Post actualizado correctamente.");
   } catch (err) {
@@ -395,7 +412,15 @@ export async function deletePost(req, res) {
     if (!puedeGestionar(req.user, post))
       return error(res, "No tienes permiso para eliminar este post.", 403);
 
+    //await prisma.post.delete({ where: { id } });
+    // Los registros de media se borran en cascada; los archivos hay que borrarlos aparte
+    const archivos = await prisma.media.findMany({
+      where: { postId: id },
+      select: { filePath: true },
+    });
+
     await prisma.post.delete({ where: { id } });
+    await Promise.all(archivos.map((archivo) => borrarArchivo(archivo.filePath)));
 
     return success(res, "Post eliminado correctamente.");
   } catch (err) {
