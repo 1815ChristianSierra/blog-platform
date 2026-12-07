@@ -9,7 +9,7 @@ import { success, error } from "../../utils/response.js";
 
 // ── CONFIGURACIÓN DE SUBIDA ───────────────────────────────────────
 
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_BYTES = 8 * 1000 * 1000; // 8 MB (límite recomendado por Sonar para subidas)
 
 // Tipos permitidos: mimetype → { extensión, fileType de la BD }
 const TIPOS_PERMITIDOS = {
@@ -48,7 +48,7 @@ export function subirArchivo(req, res, next) {
     if (!err) return next();
 
     if (err.code === "LIMIT_FILE_SIZE")
-      return error(res, "El archivo supera el tamaño máximo de 10 MB.", 400);
+      return error(res, "El archivo supera el tamaño máximo de 8 MB.", 400);
     if (err.code === "TIPO_NO_PERMITIDO")
       return error(
         res,

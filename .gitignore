@@ -158,3 +158,9 @@ vite.config.ts.timestamp-*
 
 backend/uploads/
 backend/coverage/
+
+sonar-coverage/
+.scannerwork/
+
+backend/reports/
+frontend/reports/

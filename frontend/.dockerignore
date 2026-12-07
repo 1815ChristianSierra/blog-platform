@@ -1,0 +1,13 @@
+node_modules
+.next
+coverage
+test-results
+playwright-report
+e2e
+tests
+.env.local
+.env*.local
+.git
+Dockerfile
+.dockerignore
+npm-debug.log*

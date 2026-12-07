@@ -1,0 +1,62 @@
+# Se usa SIEMPRE junto con docker-compose.yml:
+#   docker compose --env-file .env.staging -f docker-compose.yml -f docker-compose.staging.yml up -d --build
+#
+# Solo declara lo que cambia en staging respecto al entorno de desarrollo.
+# El nombre del proyecto separa volúmenes y red: la base de staging es otra.
+name: blog-staging
+
+services:
+  postgres:
+    container_name: blog-postgres-staging
+    # La base de datos no se publica fuera de Docker
+    ports: !reset null
+    # Solo el volumen de datos. Se quita el montaje ./docker/init del archivo base:
+    # una ruta relativa no funciona cuando Compose corre dentro de Jenkins.
+    volumes: !override
+      - postgres_data:/var/lib/postgresql/data
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  migrate:
+    container_name: blog-migrate-staging
+
+  # Carga los datos de prueba con el seeder de Prisma (backend/prisma/seed.js).
+  # Corre una vez después de las migraciones y es seguro repetirla.
+  seed:
+    build:
+      context: ./backend
+      target: build
+    container_name: blog-seed-staging
+    command: node prisma/seed.js
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  backend:
+    container_name: blog-backend-staging
+    # El backend no arranca hasta que los datos estén cargados
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    ports: !override
+      - "3101:3001"
+    environment:
+      # Dirección desde la que el navegador abre el frontend de staging
+      CORS_ORIGIN: ${STAGING_WEB_URL:-http://localhost:3100}
+    logging: *logs
+
+  frontend:
+    container_name: blog-frontend-staging
+    build:
+      args:
+        # Dirección del backend vista desde el NAVEGADOR
+        NEXT_PUBLIC_API_URL: ${STAGING_API_URL:-http://localhost:3101}
+    ports: !override
+      - "3100:3000"
+    logging: *logs
