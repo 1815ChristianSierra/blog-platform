@@ -59,12 +59,20 @@ export default async function PanelPage({ searchParams }) {
               : "Administras tus artículos."}
           </p>
         </div>
-        <Link
-          href="/panel/nuevo"
-          className="rounded-lg bg-black px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
-        >
-          Nuevo artículo
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href="/panel/categorias" className="text-sm underline">
+            Categorías
+          </Link>
+          <Link href="/panel/etiquetas" className="text-sm underline">
+            Etiquetas
+          </Link>
+          <Link
+            href="/panel/nuevo"
+            className="rounded-lg bg-black px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
+          >
+            Nuevo artículo
+          </Link>
+        </div>
       </header>
 
       {aviso && (
@@ -136,7 +144,7 @@ export default async function PanelPage({ searchParams }) {
           </table>
         </div>
       )}
-      
+
       {!error && (
         <Paginacion
           pagina={pagina}
