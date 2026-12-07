@@ -10,6 +10,10 @@ services:
     container_name: blog-postgres-staging
     # La base de datos no se publica fuera de Docker
     ports: !reset null
+    # Solo el volumen de datos. Se quita el montaje ./docker/init del archivo base:
+    # una ruta relativa no funciona cuando Compose corre dentro de Jenkins.
+    volumes: !override
+      - postgres_data:/var/lib/postgresql/data
     logging: &logs
       driver: json-file
       options:
