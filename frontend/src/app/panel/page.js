@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { apiGet, primerArreglo } from "@/lib/api";
+import { apiGet, primerArreglo, primerObjeto } from "@/lib/api";
 import { formatearFecha } from "@/lib/format";
 import { requerirRol } from "@/lib/session";
 import { eliminarPost } from "./actions";
 import BotonEliminar from "./BotonEliminar";
+import Paginacion from "@/components/Paginacion";
 
 export const metadata = { title: "Panel | Blog Platform" };
 export const dynamic = "force-dynamic";
+const POR_PAGINA = 20;
 
 const ESTADOS = {
   draft: "Borrador",
@@ -28,13 +30,23 @@ export default async function PanelPage({ searchParams }) {
   const sp = await searchParams;
   const aviso = typeof sp.mensaje === "string" ? MENSAJES[sp.mensaje] : null;
 
-  const res = await apiGet("/posts/manage?limit=50", sesion.token);
+  // ?page=N; cualquier valor que no sea un entero positivo equivale a la página 1
+  const pagina = Math.max(1, Number.parseInt(sp.page, 10) || 1);
+
+  const res = await apiGet(
+    `/posts/manage?page=${pagina}&limit=${POR_PAGINA}`,
+    sesion.token
+  );
 
   // La sesión se cerró en el backend (por inactividad o reinicio)
   if (res.status === 401) redirect("/login");
 
   const error = !res.ok && res.status !== 404;
   const posts = res.ok ? primerArreglo(res.cuerpo?.data) : [];
+  const totalPaginas = primerObjeto(res.cuerpo?.data)?.totalPages ?? null;
+
+  // Una página que ya no existe (por ejemplo ?page=99) vuelve al inicio
+  if (res.ok && posts.length === 0 && pagina > 1) redirect("/panel");
 
   return (
     <main className="mx-auto max-w-5xl p-8">
@@ -123,6 +135,15 @@ export default async function PanelPage({ searchParams }) {
             </tbody>
           </table>
         </div>
+      )}
+      
+      {!error && (
+        <Paginacion
+          pagina={pagina}
+          hasNext={totalPaginas ? pagina < totalPaginas : false}
+          totalPaginas={totalPaginas}
+          base="/panel"
+        />
       )}
     </main>
   );
