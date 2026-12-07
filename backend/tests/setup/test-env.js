@@ -21,6 +21,8 @@ function urlDePruebas() {
 
 export const TEST_ENV = {
   DATABASE_URL: urlDePruebas(),
-  UPLOADS_DIR: path.join(os.tmpdir(), "blog-uploads-test"),
+  // En CI cada build define su propia carpeta (TEST_UPLOADS_DIR) para que dos
+  // ejecuciones simultáneas no se pisen las subidas.
+  UPLOADS_DIR: process.env.TEST_UPLOADS_DIR ?? path.join(os.tmpdir(), "blog-uploads-test"),
   JWT_SECRET: process.env.JWT_SECRET ?? "secreto-de-pruebas",
 };

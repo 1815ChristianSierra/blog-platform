@@ -68,7 +68,7 @@ pipeline {
         '''
         dir('backend') {
           // El globalSetup de Vitest aplica las migraciones sobre TEST_DATABASE_URL
-          sh 'npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml'
+          sh 'TEST_UPLOADS_DIR="$WORKSPACE/.uploads-test" npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml'
         }
       }
     }
@@ -99,11 +99,17 @@ pipeline {
       }
     }
 
-    // Construye las imágenes con la misma definición que se despliega en staging
+    // Construye las imágenes con la misma definición que se despliega en staging.
+    // Solo la rama qa usa el proyecto blog-staging; el resto usa blog-ci para que
+    // dos builds a la vez no se pisen las imágenes que va a desplegar qa.
     stage('Imágenes Docker') {
       steps {
         withCredentials([file(credentialsId: 'env-staging', variable: 'ENV_STAGING')]) {
-          sh 'docker compose --env-file "$ENV_STAGING" -f docker-compose.yml -f docker-compose.staging.yml build'
+          sh '''
+            PROYECTO=blog-ci
+            if [ "$BRANCH_NAME" = "qa" ]; then PROYECTO=blog-staging; fi
+            docker compose -p "$PROYECTO" --env-file "$ENV_STAGING" -f docker-compose.yml -f docker-compose.staging.yml build
+          '''
         }
       }
     }
