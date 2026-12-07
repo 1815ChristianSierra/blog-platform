@@ -161,3 +161,6 @@ backend/coverage/
 
 sonar-coverage/
 .scannerwork/
+
+backend/reports/
+frontend/reports/
