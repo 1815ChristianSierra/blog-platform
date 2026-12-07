@@ -6,9 +6,6 @@ test("el admin crea, edita y elimina un artículo", async ({ page }) => {
   const tituloEditado = `${titulo} editado`;
   const botonGuardar = page.locator('form:has([name="title"]) button[type="submit"]');
 
-  // El borrado pide confirmación con confirm(): se acepta
-  page.on("dialog", (dialogo) => dialogo.accept());
-
   await iniciarSesion(page, ADMIN);
   try {
     // Crear
@@ -33,8 +30,18 @@ test("el admin crea, edita y elimina un artículo", async ({ page }) => {
     const filaEditada = page.getByRole("row", { name: new RegExp(tituloEditado) });
     await expect(filaEditada).toBeVisible();
 
-    // Eliminar
-    await filaEditada.getByRole("button", { name: "Eliminar" }).click();
+    // Eliminar: primero se cancela y el artículo sigue ahí
+    const botonEliminar = filaEditada.getByRole("button", { name: "Eliminar", exact: true });
+    const dialogo = page.getByRole("dialog");
+    await botonEliminar.click();
+    await expect(dialogo).toContainText(tituloEditado);
+    await dialogo.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dialogo).toHaveCount(0);
+    await expect(filaEditada).toBeVisible();
+
+    // Eliminar: ahora se confirma
+    await botonEliminar.click();
+    await dialogo.getByRole("button", { name: "Sí, eliminar" }).click();
     await expect(page.getByRole("row", { name: new RegExp(tituloEditado) })).toHaveCount(0);
   } finally {
     await cerrarSesion(page);
