@@ -1,0 +1,7 @@
+# SOLO para pruebas de carga: quita el límite de peticiones del backend.
+# Uso:
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.loadtest.yml up -d --build backend
+services:
+  backend:
+    environment:
+      RATE_LIMIT_GENERAL: "1000000"
