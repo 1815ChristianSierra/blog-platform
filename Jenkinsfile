@@ -82,6 +82,8 @@ pipeline {
     }
 
     stage('SonarQube Cloud') {
+      // En pull requests no se analiza: el plan gratis de Sonar solo guarda la rama principal
+      when { not { changeRequest() } }
       steps {
         sh 'node scripts/preparar-lcov.mjs'
         withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
@@ -106,9 +108,9 @@ pipeline {
       }
     }
 
-    // Solo la rama dev se despliega en staging
+    // Solo la rama qa se despliega en staging
     stage('Staging') {
-      when { branch 'dev' }
+      when { branch 'qa' }
       stages {
         stage('Desplegar') {
           steps {
