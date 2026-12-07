@@ -4,7 +4,7 @@
 # Comparte la red del proyecto, por eso Prometheus ve al backend como "backend".
 services:
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0
     container_name: blog-prometheus
     restart: unless-stopped
     command:
@@ -18,7 +18,7 @@ services:
       - "9090:9090"
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.2
     container_name: blog-grafana
     restart: unless-stopped
     environment:
