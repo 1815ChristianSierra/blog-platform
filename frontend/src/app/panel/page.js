@@ -66,6 +66,12 @@ export default async function PanelPage({ searchParams }) {
           <Link href="/panel/etiquetas" className="text-sm underline">
             Etiquetas
           </Link>
+          {/* Los usuarios solo los administra un admin */}
+          {sesion.rol === "admin" && (
+            <Link href="/panel/usuarios" className="text-sm underline">
+              Usuarios
+            </Link>
+          )}
           <Link
             href="/panel/nuevo"
             className="rounded-lg bg-black px-4 py-2 text-sm text-white dark:bg-white dark:text-black"

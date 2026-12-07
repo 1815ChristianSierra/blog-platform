@@ -49,6 +49,8 @@
 ### ✍️ Para editores y administradores
 - **Panel** para crear, editar y eliminar artículos, con paginación.
 - **Imagen destacada**: se sube, se cambia o se quita, sin dejar archivos huérfanos.
+- **Categorías y etiquetas** administradas desde el panel; eliminarlas es solo del `admin`.
+- **Usuarios**: el `admin` crea, edita y elimina cuentas y cambia su rol.
 - Confirmación de borrado con un diálogo propio.
 - Roles `admin`, `editor` y `user`: un editor solo gestiona lo suyo.
 
@@ -223,7 +225,7 @@ Todas usan la contraseña `Password123!`. Son solo para desarrollo: no las uses 
 |---|---|---|
 | `admin@example.com` | `admin` | Todo, incluida la gestión de usuarios |
 | `anderson@example.com` | `admin` | Todo |
-| `ashleigh.batz@example.net` | `editor` | Crear y gestionar sus propios artículos |
+| `ashleigh.batz@example.net` | `editor` | Gestionar sus propios artículos y crear o editar categorías y etiquetas |
 | `lector.e2e@example.com` | `user` | Leer; no entra al panel |
 
 > 💡 Solo se permite **una sesión por usuario**. Si intentas entrar con una cuenta que ya tiene sesión abierta, la API responde `409`. Cierra la sesión anterior primero.
@@ -466,7 +468,6 @@ blog-platform/
 
 ## 🗺 Próximos pasos
 
-- [ ] Gestión de categorías, etiquetas y usuarios desde el panel.
 - [ ] Comentarios en los artículos.
 - [ ] Verificación de correo electrónico.
 - [ ] Pruebas unitarias para las páginas y Server Actions del frontend.
