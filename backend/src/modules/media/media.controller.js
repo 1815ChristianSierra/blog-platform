@@ -1,9 +1,8 @@
-import fs from "fs";
-import path from "path";
 import crypto from "crypto";
 import multer from "multer";
 import prisma from "../../config/prisma.js";
 import { UPLOADS_DIR } from "../../config/uploads.js";
+import { borrarArchivo } from "../../utils/archivos.js";
 import { parseId } from "../../utils/id.js";
 import { success, error } from "../../utils/response.js";
 
@@ -66,11 +65,11 @@ export function subirArchivo(req, res, next) {
 // ── HELPERS ───────────────────────────────────────────────────────
 
 // Borra el archivo físico (si ya no existe, no pasa nada)
-async function borrarArchivo(filePath) {
-  await fs.promises
-    .unlink(path.join(UPLOADS_DIR, path.basename(filePath)))
-    .catch(() => {});
-}
+//async function borrarArchivo(filePath) {
+//  await fs.promises
+//    .unlink(path.join(UPLOADS_DIR, path.basename(filePath)))
+//    .catch(() => {});
+//}
 
 // Admin gestiona todo; los demás solo posts propios
 function puedeGestionar(user, post) {
