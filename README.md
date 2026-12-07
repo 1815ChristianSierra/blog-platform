@@ -42,6 +42,7 @@
 - Portada con **búsqueda**, filtro por **categoría** y **etiqueta**, y **paginación**.
 - Página de cada artículo con su autor, categorías y etiquetas.
 - **Registro** e inicio de sesión.
+- **Comentarios** en cada artículo para quien tenga sesión.
 
 </td>
 <td width="50%" valign="top">
@@ -51,6 +52,7 @@
 - **Imagen destacada**: se sube, se cambia o se quita, sin dejar archivos huérfanos.
 - **Categorías y etiquetas** administradas desde el panel; eliminarlas es solo del `admin`.
 - **Usuarios**: el `admin` crea, edita y elimina cuentas y cambia su rol.
+- **Moderación**: un comentario lo elimina su autor, el dueño del artículo o un `admin`.
 - Confirmación de borrado con un diálogo propio.
 - Roles `admin`, `editor` y `user`: un editor solo gestiona lo suyo.
 
@@ -101,7 +103,7 @@ flowchart LR
   G --> P
 ```
 
-Es un **monolito modular**: la API se divide por módulos (`auth`, `users`, `posts`, `categories`, `tags`, `media`) con sus rutas y controladores, y el frontend renderiza en el servidor y habla con la API a través de Server Actions.
+Es un **monolito modular**: la API se divide por módulos (`auth`, `users`, `posts`, `categories`, `tags`, `media`, `comments`) con sus rutas y controladores, y el frontend renderiza en el servidor y habla con la API a través de Server Actions.
 
 <details>
 <summary><b>🧱 Tecnologías</b></summary>
@@ -134,6 +136,8 @@ erDiagram
   POSTS ||--o{ POST_TAGS : tiene
   TAGS ||--o{ POST_TAGS : etiqueta
   POSTS ||--o{ MEDIA : adjunta
+  USERS ||--o{ COMMENTS : escribe
+  POSTS ||--o{ COMMENTS : recibe
 
   USERS {
     int id PK
@@ -159,6 +163,10 @@ erDiagram
     int id PK
     string file_path
     enum file_type "image, video, document"
+  }
+  COMMENTS {
+    int id PK
+    string content
   }
 ```
 
@@ -288,7 +296,7 @@ La documentación interactiva está en **http://localhost:3001/api-docs**. Todas
 { "success": true, "message": "Posts obtenidos correctamente.", "data": { } }
 ```
 
-El listado de artículos devuelve `data.items` y `data.pagination` (`page`, `limit`, `total`, `totalPages`); los de categorías y etiquetas devuelven la lista completa en `data`.
+Los listados de artículos y de comentarios devuelven `data.items` y `data.pagination` (`page`, `limit`, `total`, `totalPages`); los de categorías y etiquetas devuelven la lista completa en `data`.
 
 | Recurso | Endpoints | Acceso |
 |---|---|---|
@@ -301,6 +309,9 @@ El listado de artículos devuelve `data.items` y `data.pagination` (`page`, `lim
 | **Etiquetas** | `GET /tags` · `GET /tags/:id` | Público |
 | | `POST` · `PUT` | `admin`, `editor` |
 | | `DELETE` | `admin` |
+| **Comentarios** | `GET /posts/:postId/comments` | Público (solo artículos publicados; `page`, `limit`) |
+| | `POST /posts/:postId/comments` | Cualquier usuario con sesión |
+| | `DELETE /comments/:id` | Su autor, el dueño del artículo o `admin` |
 | **Media** | `GET /media` · `GET /media/:id` · `POST /media` · `DELETE /media/:id` | `admin`, `editor` |
 | **Usuarios** | `GET /users/me` | Cualquier usuario con sesión |
 | | `GET` · `POST` · `PUT` · `DELETE /users` | `admin` |
@@ -318,6 +329,7 @@ El listado de artículos devuelve `data.items` y `data.pagination` (`page`, `lim
 - **Cabeceras y CORS:** Helmet activo, `x-powered-by` desactivado y CORS limitado al origen del frontend (`CORS_ORIGIN`).
 - **Límite de peticiones:** 1000 cada 15 minutos por IP en general, y 20 intentos fallidos cada 15 minutos en login y registro.
 - **Validación:** todos los datos de entrada pasan por esquemas Joi con mensajes claros.
+- **Comentarios:** máximo 1000 caracteres, se muestran siempre como texto (nunca como HTML) y de su autor solo se expone el nombre, no el correo.
 - **Archivos subidos:** solo tipos permitidos, máximo 8 MB y nombre generado al azar (nunca el original). Si una operación falla, el archivo se borra para no dejar basura.
 - **Sin secretos en el repositorio:** las claves viven en `.env`, que está en `.gitignore`.
 
@@ -447,7 +459,7 @@ blog-platform/
 │   ├── src/
 │   │   ├── config/           Prisma, métricas, Swagger y carpeta de subidas
 │   │   ├── middlewares/      Autenticación y autorización por rol
-│   │   ├── modules/          auth · users · posts · categories · tags · media
+│   │   ├── modules/          auth · users · posts · categories · tags · media · comments
 │   │   └── utils/            Respuestas, ids, slugs, sesiones y archivos
 │   └── tests/                Unitarias e integración
 ├── frontend/                 Aplicación Next.js
@@ -468,7 +480,6 @@ blog-platform/
 
 ## 🗺 Próximos pasos
 
-- [ ] Comentarios en los artículos.
 - [ ] Verificación de correo electrónico.
 - [ ] Pruebas unitarias para las páginas y Server Actions del frontend.
 - [ ] Optimización de imágenes con `next/image`.

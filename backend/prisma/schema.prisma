@@ -44,7 +44,8 @@ model User {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  posts Post[]
+  posts    Post[]
+  comments Comment[]
 
   @@map("users")
 }
@@ -66,6 +67,7 @@ model Post {
   categories PostCategory[]
   tags       PostTag[]
   media      Media[]
+  comments   Comment[]
 
   @@index([userId])
   @@map("posts")
@@ -138,4 +140,22 @@ model Media {
 
   @@index([postId])
   @@map("media")
+}
+
+// Comentarios de los lectores en un artículo.
+// Si se elimina el artículo o la cuenta de quien comentó, sus comentarios se eliminan con ellos.
+model Comment {
+  id        Int      @id @default(autoincrement())
+  postId    Int      @map("post_id")
+  userId    Int      @map("user_id")
+  content   String   @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+  @@index([userId])
+  @@map("comments")
 }
